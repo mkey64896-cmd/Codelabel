@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CodeLabel: QR and barcode studio</title>
+<meta name="claude:search" content="A free QR code and barcode studio and scanner. Pick a color theme, style codes, test that they scan, download PNG or SVG, make batch sheets and keep a private saved history. Bold modern look with a floating label preview.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9edf5;--card:#fff;--ink:#14213d;--mute:#56617a;--line:#c6cddd;--blue:#2b4bff;--on:#fff;--sun:#ffd23f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1526;--card:#18223a;--ink:#edf0fa;--mute:#a7b1c9;--line:#33405f;--blue:#8fa2ff;--on:#0e1526}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1526;--card:#18223a;--ink:#edf0fa;--mute:#a7b1c9;--line:#33405f;--blue:#8fa2ff;--on:#0e1526}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px}h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0;line-height:1.15}h1{font-size:2rem}
+nav{display:flex;gap:6px;margin:14px 0;overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1.5px solid var(--ink);background:var(--card);border-radius:6px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+button.on,button.main{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:700}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+label{display:block;font-weight:700;font-size:.9rem;margin-top:10px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+input[type=color]{height:42px;padding:3px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.label{background:#fff;color:#14213d;padding:22px;border:2px dashed #14213d;border-radius:4px;text-align:center;overflow:auto}
+.label canvas,.label svg{max-width:100%;height:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mute{color:var(--mute);font-size:.9rem}
+.ad{margin-top:16px;border:1px dashed var(--line);padding:14px;text-align:center;color:var(--mute)}
+.plan.cur{border:3px solid var(--blue)}.price{font:800 1.8rem 'Bricolage Grotesque',sans-serif}
+#toast{position:fixed;left:16px;right:16px;bottom:0;margin-bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--sun);color:#14213d;padding:12px;border-radius:8px;font-weight:700}
+video{width:100%;border-radius:8px;background:#000}[hidden]{display:none!important}pre{white-space:pre-wrap;word-break:break-all}
+body{background:radial-gradient(70% 45% at 0 0,#2b4bff33,transparent),radial-gradient(60% 40% at 100% 15%,#ff4d9d2b,transparent),var(--bg);min-height:100vh}
+h1{font-size:2.6rem;font-weight:800;letter-spacing:-.03em}
+.box{border-radius:20px}button{border-radius:999px;transition:transform .15s}button:active{transform:scale(.95)}
+nav{background:var(--card);padding:6px;border-radius:999px}nav button{border-color:transparent;flex:1}
+.label{border-radius:14px;box-shadow:8px 8px 0 var(--blue);transition:transform .2s}
+.swatch{width:36px;height:36px;padding:0;border:3px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>CodeLabel</h1><div class="mute" id="status"></div>
+<nav id="tabs"></nav>
+<section id="create" class="grid">
+ <div class="box">
+  <label for="mode">Code</label><select id="mode"><option value="qr">QR code</option><option value="bar">Barcode</option></select>
+  <div class="row" id="themes"></div><div id="qrOpts"><label for="type">Content type</label><select id="type"></select></div>
+  <div id="barOpts" hidden><label for="fmt">Barcode format</label><select id="fmt"><option>CODE128</option><option>EAN13</option><option>EAN8</option><option>UPC</option><option>CODE39</option><option>ITF14</option></select></div>
+  <div id="fields"></div>
+  <div class="two"><div><label for="fg">Code color</label><input type="color" id="fg" value="#14213d"></div><div><label for="bg">Background</label><input type="color" id="bg" value="#ffffff"></div></div>
+  <div id="qrStyle"><div class="two"><div><label for="shape">Module shape</label><select id="shape"><option value="sq">Square</option><option value="dot">Dots</option></select></div><div><label for="ec">Error correction</label><select id="ec"><option>M</option><option>L</option><option>Q</option><option>H</option></select></div></div>
+  <label for="logo">Center logo</label><input type="file" id="logo" accept="image/*"></div>
+ </div>
+ <div class="box">
+  <div class="label"><canvas id="cv"></canvas><div id="err"></div></div>
+  <p class="mute" id="warn"></p><div class="row"><button id="test">Test if it scans</button></div>
+  <div class="row"><button class="main" id="png">Download PNG</button><button id="svg">Download SVG </button><button id="hd">Download 2048px</button><button id="keep">Save to history</button></div>
+ </div>
+</section>
+<section id="scan" class="box" hidden>
+ <h2>Scan a code</h2>
+ <div class="row"><button class="main" id="cam">Start camera</button><button id="stop">Stop camera</button></div>
+ <label for="pic">Or choose a photo of a code</label><input type="file" id="pic" accept="image/*">
+ <video id="vid" playsinline muted hidden></video><pre id="out" class="mute">No code scanned yet.</pre>
+</section>
+<section id="batch" class="box" hidden>
+ <h2>Batch sheet</h2><p class="mute">One value per line, up to 100. Uses the code type and colors from Create.</p>
+ <textarea id="lines" rows="6" placeholder="https://example.com/item-1&#10;https://example.com/item-2"></textarea>
+ <div class="row"><button class="main" id="make">Make sheet</button><button id="sheetDl" hidden>Download sheet</button></div>
+ <div class="label" style="margin-top:12px"><canvas id="sheet" width="1" height="1"></canvas></div>
+</section>
+<section id="history" class="box" hidden><h2>Saved codes</h2><p class="mute" id="where"></p><div id="list"></div></section>
+<div id="toast" role="status" hidden></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('cl_'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('cl_'+k,JSON.stringify(v))}catch{}};
+let hist=load('hist',[]),logoImg=null,dl=null,timer,col=null;
+if(window.claude?.use)window.claude.use('downloads').then(d=>dl=d);
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
+const TYPES={Link:[['url','Web address']],Text:[['t','Text']],WiFi:[['s','Network name'],['p','Password']],Contact:[['n','Full name'],['ph','Phone'],['em','Email']],Email:[['em','Email address'],['sub','Subject']],Phone:[['ph','Phone number']],SMS:[['ph','Phone number'],['msg','Message']]};
+const SAMPLE={CODE128:'CODELABEL-001',EAN13:'590123412345',EAN8:'9638507',UPC:'03600029145',CODE39:'CODE39',ITF14:'1234567890123'};
+function fields(){const q=$('mode').value==='qr';$('qrOpts').hidden=$('qrStyle').hidden=!q;$('barOpts').hidden=q;$('fields').textContent='';
+ for(const[k,n] of q?TYPES[$('type').value]:[['code','Barcode value']]){const l=document.createElement('label'),i=document.createElement('input');l.textContent=n;i.id='f_'+k;l.htmlFor=i.id;i.value=k==='url'?'https://example.com':k==='code'?SAMPLE[$('fmt').value]:'';i.oninput=draw;$('fields').append(l,i)}draw()}
+function value(){const g=k=>$('f_'+k)?.value.trim()||'';if($('mode').value==='bar')return g('code');
+ const w=s=>s.replace(/([\\;,:"])/g,'\\$1'),e=encodeURIComponent;
+ switch($('type').value){case'Link':return g('url');case'Text':return g('t');
+ case'WiFi':return g('s')?`WIFI:T:${g('p')?'WPA':'nopass'};S:${w(g('s'))};P:${w(g('p'))};;`:'';
+ case'Contact':return g('n')?`BEGIN:VCARD\nVERSION:3.0\nFN:${g('n')}\nTEL:${g('ph')}\nEMAIL:${g('em')}\nEND:VCARD`:'';
+ case'Email':return g('em')?`mailto:${g('em')}?subject=${e(g('sub'))}`:'';
+ case'Phone':return g('ph')?'tel:'+g('ph'):'';
+ default:return g('ph')?`SMSTO:${g('ph')}:${g('msg')}`:''}}
+function matrix(v){qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,logoImg?'H':$('ec').value);q.addData(v);q.make();return q}
+function render(c,v,size){if(!v)throw Error('Fill in the fields to see your code.');
+ if($('mode').value==='bar'){JsBarcode(c,v,{format:$('fmt').value,lineColor:$('fg').value,background:$('bg').value,width:Math.max(2,Math.round(size/170)),height:size/4,fontSize:size/28,margin:size/30});return}
+ const q=matrix(v),n=q.getModuleCount(),s=Math.floor(size/(n+8)),x=c.getContext('2d');c.width=c.height=s*(n+8);
+ x.fillStyle=$('bg').value;x.fillRect(0,0,c.width,c.width);x.fillStyle=$('fg').value;
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k)){const finder=(r<7&&(k<7||k>=n-7))||(r>=n-7&&k<7),px=(k+4)*s,py=(r+4)*s;
+  if($('shape').value==='dot'&&!finder){x.beginPath();x.arc(px+s/2,py+s/2,s*.46,0,7);x.fill()}else x.fillRect(px,py,s,s)}
+ if(logoImg){const w=c.width*.2,o=(c.width-w)/2;x.fillStyle=$('bg').value;x.fillRect(o-s,o-s,w+2*s,w+2*s);x.drawImage(logoImg,o,o,w,w)}}
+const lum=h=>{const[r,g,b]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04?v/12.9:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+let ok=false;
+function draw(){try{render($('cv'),value(),600);ok=true;$('err').textContent='';$('cv').hidden=false}catch(e){ok=false;$('cv').hidden=true;$('err').textContent=typeof e==='string'&&!e.includes('overflow')?'That value does not fit the '+$('fmt').value+' format.':e.message||'Too much text for one code.'}
+ $('warn').textContent=(lum($('bg').value)+.05)/(lum($('fg').value)+.05)<3?'Scanners may fail: use a darker code on a lighter background.':''}
+async function give(filename,data){try{if(dl)await dl.save({filename,data});else if(window.claude)toast('Downloads are unavailable in this view.');else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click()}}catch{toast('Download did not finish. Try again.')}}
+const blob=c=>new Promise(r=>c.toBlob(r,'image/png'));
+$('png').onclick=async()=>{if(ok)give('code.png',await blob($('cv')))};
+$('hd').onclick=async()=>{if(!ok)return;const c=document.createElement('canvas');render(c,value(),2048);give('code-hd.png',await blob(c))};
+$('svg').onclick=()=>{if(!ok)return;let s;
+ if($('mode').value==='bar'){const el=document.createElementNS('http://www.w3.org/2000/svg','svg');JsBarcode(el,value(),{format:$('fmt').value,lineColor:$('fg').value,background:$('bg').value});s=new XMLSerializer().serializeToString(el)}
+ else{const q=matrix(value()),n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))p+=`M${k+4} ${r+4}h1v1h-1z`;s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+8} ${n+8}" width="1000" height="1000"><rect width="100%" height="100%" fill="${$('bg').value}"/><path fill="${$('fg').value}" d="${p}"/></svg>`;if(logoImg||$('shape').value==='dot')toast('SVG uses square modules without the logo.')}
+ give('code.svg',new Blob([s],{type:'image/svg+xml'}))};
+$('keep').onclick=async()=>{if(!ok)return;if($('mode').value==='qr'&&$('type').value==='WiFi')return toast('WiFi codes are not saved, to protect your password.');
+ const item={v:value().slice(0,1000),m:$('mode').value,f:$('fmt').value,at:Date.now()};
+ try{if(col)await col.doc(String(item.at)).set(item);else{hist=[item,...hist].slice(0,20);save('hist',hist)}toast('Code saved.')}catch{toast('Could not save. Try again.')}};
+function history_(){const L=$('list');$('where').textContent=col?'Private to your account.':'Kept in this browser only.';L.textContent=hist.length?'':'Nothing saved yet. Make a code, then choose Save to history.';
+ hist.forEach(h=>{const p=document.createElement('p'),o=document.createElement('button'),d=document.createElement('button');o.textContent='Open';d.textContent='Delete';
+ o.onclick=()=>{$('mode').value=h.m;$('fmt').value=h.f;$('type').value='Text';fields();$(h.m==='qr'?'f_t':'f_code').value=h.v;draw();show('create')};
+ d.onclick=async()=>{try{if(col)await col.doc(String(h.at)).delete();else{hist=hist.filter(x=>x!==h);save('hist',hist);history_()}}catch{toast('Could not delete. Try again.')}};
+ p.append(o,' ',d,' '+String(h.v).slice(0,60));L.append(p)})}
+async function cloud(){if(!window.claude?.use)return;const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;col=db.collection('data/users/'+id);hist=[];
+ col.orderBy('at','desc').limit(30).onSnapshot(q=>{hist=q.docs.map(d=>d.data());if(!$('history').hidden)history_()},()=>toast('Saved codes could not load.'))}
+$('make').onclick=()=>{const v=$('lines').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,100);if(!v.length)return toast('Add at least one value.');
+ try{const cs=v.map(t=>{const c=document.createElement('canvas');render(c,t,300);return c}),cols=Math.min(4,cs.length),w=Math.max(...cs.map(c=>c.width)),h=Math.max(...cs.map(c=>c.height)),S=$('sheet');S.width=w*cols;S.height=h*Math.ceil(cs.length/cols);const x=S.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S.width,S.height);cs.forEach((c,i)=>x.drawImage(c,i%cols*w,Math.floor(i/cols)*h));$('sheetDl').hidden=false}catch{toast('One of the values does not fit this code type.')}};
+$('sheetDl').onclick=async()=>{give('code-sheet.png',await blob($('sheet')));};
+let reader;const found=t=>$('out').textContent=t;
+function stop(){reader?.reset();$('vid').hidden=true}
+$('stop').onclick=stop;
+$('cam').onclick=async()=>{stop();try{reader=new ZXing.BrowserMultiFormatReader();$('vid').hidden=false;found('Point the camera at a code.');await reader.decodeFromConstraints({video:{facingMode:'environment'}},$('vid'),r=>{if(r){found(r.getText());stop()}})}catch{stop();found('The camera is blocked here. Choose a photo instead.')}};
+$('pic').onchange=async e=>{const f=e.target.files[0];if(!f)return;stop();const u=URL.createObjectURL(f);try{found((await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(u)).getText())}catch{found('No code found. Try a sharper, closer photo.')}URL.revokeObjectURL(u);e.target.value=''};
+$('logo').onchange=e=>{const f=e.target.files[0];if(!f){e.target.value='';logoImg=null;return draw()}const i=new Image();i.onload=()=>{logoImg=i;draw()};i.onerror=()=>toast('That image could not be opened.');i.src=URL.createObjectURL(f)};
+$('shape').onchange=()=>{draw()};
+const TABS={create:'Create',scan:'Scan',batch:'Batch',history:'Saved'};
+function show(id){stop();for(const k in TABS){$(k).hidden=k!==id;$('t_'+k).className=k===id?'on':''}if(id==='history')history_()}
+for(const k in TABS){const b=document.createElement('button');b.id='t_'+k;b.textContent=TABS[k];b.onclick=()=>show(k);$('tabs').append(b)}
+for(const k in TYPES)$('type').add(new Option(k));
+$('mode').onchange=$('type').onchange=$('fmt').onchange=fields;
+for(const i of ['fg','bg','ec'])$(i).oninput=draw;
+for(const[n,f,b] of [['Ink','#14213d','#ffffff'],['Cobalt','#1531b8','#eef1ff'],['Berry','#8a0f4f','#fff0f6'],['Forest','#0d4a2f','#effaf1'],['Plum','#3b1768','#fbf7ff']]){const t=document.createElement('button');t.className='swatch';t.style.background=f;t.title=t.ariaLabel=n+' theme';t.onclick=()=>{$('fg').value=f;$('bg').value=b;draw()};$('themes').append(t)}
+$('test').onclick=async()=>{if(!ok)return;try{const r=await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl($('cv').toDataURL());toast(r.getText()?'It scans. Ready to use.':'It did not scan.')}catch{toast('It did not scan. Try higher contrast or square modules.')}};
+const lab=$('cv').parentElement;lab.onpointermove=e=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=lab.getBoundingClientRect();lab.style.transform=`perspective(600px) rotateY(${((e.clientX-r.left)/r.width-.5)*10}deg) rotateX(${(.5-(e.clientY-r.top)/r.height)*10}deg)`};lab.onpointerleave=lab.onpointercancel=lab.onpointerup=()=>lab.style.transform='';
+show('create');fields();cloud().catch(()=>{});
+</script></body></html>
